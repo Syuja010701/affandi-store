@@ -6,9 +6,14 @@ import Image from "next/image";
 import { initFlowbite } from "flowbite";
 import { signOut } from "next-auth/react";
 import Link from "next/link";
+import { usePengaturanTokoStore } from "../stores/pengaturanTokoStore";
 
 export default function Header() {
   const [darkMode, setDarkMode] = useState(false);
+  const { data: toko, fetchPengaturan } = usePengaturanTokoStore();
+  useEffect(() => {
+    fetchPengaturan();
+  }, [fetchPengaturan]);
   useEffect(() => {
     initFlowbite(); // Re-scan the DOM for data-attributes
   }, []);
@@ -58,15 +63,16 @@ export default function Header() {
                 </svg>
               </button>
               <Link href="/" className="flex ms-2 md:me-24">
-                <Image
-                  src="/images/logo/logo.png"
-                  className="h-8 me-3"
-                  width={60}
-                  height={50}
-                  alt="Affandi Store"
-                />
+                {toko?.logo && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={toko.logo}
+                    className="h-8 w-auto me-3"
+                    alt={toko.namaToko}
+                  />
+                )}
                 <span className="self-center text-xl font-semibold sm:text-2xl whitespace-nowrap dark:text-white text-gray-900">
-                  Affandi Store
+                  {toko?.namaToko ?? ""}
                 </span>
               </Link>
             </div>

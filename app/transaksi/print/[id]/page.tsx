@@ -3,11 +3,16 @@ import { useEffect } from "react";
 import { useParams } from "next/navigation";
 import { useTransaksiStore } from "@/app/stores/transaksiStore";
 import { formatTanggalIndonesia } from "@/lib/formatDate";
-import Image from "next/image";
+import { usePengaturanTokoStore } from "@/app/stores/pengaturanTokoStore";
 
 export default function PrintPage() {
   const params = useParams();
   const { dataPrint, printTransaksi } = useTransaksiStore();
+  const { data: toko, fetchPengaturan } = usePengaturanTokoStore();
+
+  useEffect(() => {
+    fetchPengaturan();
+  }, [fetchPengaturan]);
 
   useEffect(() => {
     if (!dataPrint && params?.id) {
@@ -22,16 +27,17 @@ export default function PrintPage() {
         <div className="receipt">
           {/* Header */}
           <div className="header">
-            <div className="logo">
-              <Image
-                src="/images/logo/logo.png"
-                width={60}
-                height={50}
-                alt="Affandi Store"
-              />
-            </div>
-            <p className="store-name">AFFANDI STORE</p>
-            <p className="store-address">Alamat toko</p>
+            {toko?.logo && (
+              <div className="logo">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={toko.logo} width={60} alt={toko.namaToko} />
+              </div>
+            )}
+            <p className="store-name">{toko?.namaToko?.toUpperCase()}</p>
+            {toko?.alamat && <p className="store-address">{toko.alamat}</p>}
+            {toko?.telepon && (
+              <p className="store-address">Telp. {toko.telepon}</p>
+            )}
             <hr />
           </div>
 
@@ -62,8 +68,12 @@ export default function PrintPage() {
           {/* Footer */}
           <div className="footer">
             <hr />
-            <p>-- TERIMA KASIH --</p>
-            <p>Barang yang sudah dibeli tidak dapat dikembalikan.</p>
+            {(toko?.catatanStruk ?? "")
+              .split("\n")
+              .filter(Boolean)
+              .map((line, i) => (
+                <p key={i}>{line}</p>
+              ))}
           </div>
         </div>
       ) : (
@@ -108,6 +118,7 @@ export default function PrintPage() {
         }
         .store-address {
           font-size: 9pt;
+          white-space: pre-line;
         }
         .content {
           text-align: left;

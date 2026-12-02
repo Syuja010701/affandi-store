@@ -1,90 +1,56 @@
+// Setup awal database client baru. Aman dijalankan berulang kali:
+// tidak menghapus data apa pun.
+//
+//   ADMIN_USERNAME=admin ADMIN_PASSWORD=rahasia NAMA_TOKO="Toko Maju" npx prisma db seed
+//
+// - Membuat user admin bila tabel User masih kosong.
+// - Membuat baris Pengaturan Toko bila belum ada.
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
 async function main() {
-  const hashedPassword = await bcrypt.hash("password", 10);
-
-  // Hapus data lama biar bersih
-  await prisma.productVariant.deleteMany();
-  await prisma.product.deleteMany();
-  await prisma.jenisProduk.deleteMany();
-  await prisma.kategoriUmur.deleteMany();
-  await prisma.user.deleteMany();
-
-  // Jenis Produk
-  await prisma.jenisProduk.createMany({
-    data: [
-      { name: "SEPATU" },
-      { name: "KOPER" },
-      { name: "TAS" },
-    ],
-  });
-
-  // Kategori Umur
-  await prisma.kategoriUmur.createMany({
-    data: [
-      { name: "ANAK ANAK" },
-      { name: "DEWASA" },
-      { name: "REMAJA" },
-    ],
-  });
-
-  // Product + Variants
-  await prisma.product.create({
-    data: {
-      barcode: "PRD123456",
-      nama: "Sepatu Anak Merah",
-      jenisId: 1, // SEPATU
-      kategoriId: 1, // ANAK ANAK
-      hargaJual: 250000,
-      hargaBeli: 150000,
-      variants: {
-        create: [
-          { ukuran: "30", stok: 5 },
-          { ukuran: "31", stok: 8 },
-          { ukuran: "32", stok: 3 },
-        ],
+  const userCount = await prisma.user.count();
+  if (userCount === 0) {
+    const username = process.env.ADMIN_USERNAME || "admin";
+    const password = process.env.ADMIN_PASSWORD;
+    if (!password || password.length < 8) {
+      throw new Error(
+        "Isi ADMIN_PASSWORD (minimal 8 karakter) untuk membuat user admin pertama."
+      );
+    }
+    await prisma.user.create({
+      data: {
+        username,
+        name: process.env.ADMIN_NAME || "Administrator",
+        password: await bcrypt.hash(password, 12),
       },
-    },
-  });
+    });
+    console.log(`✅ User admin "${username}" dibuat`);
+  } else {
+    console.log(`ℹ️  Sudah ada ${userCount} user, admin tidak dibuat`);
+  }
 
-  await prisma.product.create({
-    data: {
-      barcode: "P09833497NUT",
-      nama: "Koper Hitam",
-      jenisId: 2, // KOPER
-      kategoriId: 2, // DEWASA
-      hargaJual: 1000000,
-      hargaBeli: 700000,
-      variants: {
-        create: [
-          { ukuran: "Sedang", stok: 10 },
-          { ukuran: "Besar", stok: 5 },
-        ],
+  const toko = await prisma.pengaturanToko.findUnique({ where: { id: 1 } });
+  if (!toko) {
+    await prisma.pengaturanToko.create({
+      data: {
+        id: 1,
+        namaToko: process.env.NAMA_TOKO || "Toko Saya",
+        catatanStruk: "TERIMA KASIH",
       },
-    },
-  });
-
-  // User admin
-  await prisma.user.create({
-    data: {
-      username: "admin",
-      name: "Administrator",
-      password: hashedPassword,
-    },
-  });
-
-  console.log("✅ Seed berhasil dijalankan!");
+    });
+    console.log("✅ Pengaturan toko dibuat (ubah di menu Pengaturan Toko)");
+  } else {
+    console.log(`ℹ️  Pengaturan toko sudah ada: ${toko.namaToko}`);
+  }
 }
 
 main()
-  .then(async () => {
-    await prisma.$disconnect();
-  })
+  .then(() => prisma.$disconnect())
   .catch(async (e) => {
-    console.error(e);
+    console.error("❌", e.message || e);
     await prisma.$disconnect();
     process.exit(1);
   });

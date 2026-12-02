@@ -130,3 +130,15 @@ model ReportDaily {
   total_uang_kasir       Decimal
   date                   DateTime @default(now())
 }
+
+// Identitas toko milik client. Hanya ada satu baris (id = 1) per database:
+// setiap client punya deploy + database sendiri.
+model PengaturanToko {
+  id           Int      @id @default(1)
+  namaToko     String
+  alamat       String?
+  telepon      String?
+  logo         String?  @db.Text // data URL base64 (image/png atau image/jpeg)
+  catatanStruk String?  // teks penutup di struk, boleh beberapa baris
+  updatedAt    DateTime @updatedAt
+}

@@ -3,11 +3,18 @@ import { ThemeModeScript } from 'flowbite-react';
 import './globals.css';
 import LayoutWrapper from './partials/LayoutWrapper';
 import SessionProviderWrapper from './partials/sessionProvider';
+import { DEFAULT_PENGATURAN_TOKO, getPengaturanToko } from '@/lib/pengaturanToko';
 
-export const metadata = {
-  title: 'Affandi Store',
-  description: 'Nego sampai jadi',
-};
+export const dynamic = 'force-dynamic';
+
+export async function generateMetadata() {
+  try {
+    const toko = await getPengaturanToko();
+    return { title: toko.namaToko, description: `Dashboard ${toko.namaToko}` };
+  } catch {
+    return { title: DEFAULT_PENGATURAN_TOKO.namaToko };
+  }
+}
 
 export default function RootLayout({
   children,
